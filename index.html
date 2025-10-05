@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cysic — Quiz Tool</title>
+  <style>
+    :root{
+      --bg1:#2b0066; /* deep purple */
+      --bg2:#6b2b9e; /* lighter purple */
+      --card:#ffffff;
+      --accent:#9b59ff;
+      --muted:rgba(255,255,255,0.8);
+      --glass:rgba(255,255,255,0.06);
+    }
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{
+      background:linear-gradient(135deg,var(--bg1),var(--bg2));
+      display:flex;align-items:center;justify-content:center;padding:24px;color:var(--muted)
+    }
+    .container{width:100%;max-width:900px;background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));box-shadow:0 10px 30px rgba(0,0,0,0.35);border-radius:16px;padding:28px}
+    header{display:flex;align-items:center;gap:16px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#6f2bd1);display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:20px}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:6px 0 18px;color:rgba(255,255,255,0.85)}
+    .card{background:var(--card);color:#1b0b3a;border-radius:12px;padding:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.03)}
+    .question-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .qtext{font-size:18px;margin:6px 0 16px}
+    .options{display:flex;flex-direction:column;gap:10px}
+    .option{padding:12px;border-radius:10px;border:1px solid rgba(0,0,0,0.06);cursor:pointer}
+    .option input{margin-right:10px}
+    .option.selected{outline:2px solid var(--accent);background:linear-gradient(90deg,rgba(155,89,255,0.08), rgba(107,43,158,0.04))}
+    .controls{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+    .btn{background:var(--accent);color:white;padding:10px 14px;border-radius:10px;border:none;cursor:pointer}
+    .btn.secondary{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.06)}
+    .progress{height:8px;background:var(--glass);border-radius:6px;overflow:hidden}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,#c2a1ff,#8e5bff);width:0%}
+    .results{padding:12px}
+    .correct{color:green;font-weight:700}
+    .wrong{color:red;font-weight:700}
+    footer.small{font-size:12px;color:rgba(255,255,255,0.7);margin-top:12px;text-align:center}
+    @media(max-width:600px){.container{padding:18px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">CYS</div>
+      <div>
+        <h1>Cysic — Quiz Tool</h1>
+        <p class="lead">10-question multiple choice quiz. Theme: Purple. Project: <strong>Cysic</strong></p>
+      </div>
+    </header>
+
+    <main style="margin-top:16px">
+      <div id="quiz" class="card">
+        <div class="question-meta">
+          <div id="q-number">Question 1 / 10</div>
+          <div style="width:48%">
+            <div class="progress" aria-hidden>
+              <i id="progress-bar"></i>
+            </div>
+          </div>
+        </div>
+        <div id="q-text" class="qtext">Loading …</div>
+        <div id="options" class="options"></div>
+
+        <div class="controls">
+          <div>
+            <button id="prevBtn" class="btn secondary">Previous</button>
+            <button id="nextBtn" class="btn">Next</button>
+          </div>
+          <div>
+            <button id="submitBtn" class="btn" style="display:none">Submit Quiz</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="resultCard" class="card" style="margin-top:14px;display:none">
+        <div class="results">
+          <h3 id="scoreTitle">Your Score</h3>
+          <p id="scoreText"></p>
+          <div id="review"></div>
+        </div>
+      </div>
+
+      <footer class="small">Built for project <strong>Cysic</strong> — purple theme. Open the file locally to run the quiz.</footer>
+    </main>
+  </div>
+
+  <script>
+    const questions = [
+      {q: "What is Cysic primarily described as?", opts: ["A Decentralized Exchange","A Real‑time ZK Proof Generation Layer with hardware acceleration","A Wallet provider","A Stablecoin issuer"], a:1},
+      {q: "What technology does Cysic focus on accelerating?", opts: ["Proof-of-Stake consensus","Zero‑Knowledge proof generation","Smart contract deployment","Decentralized storage"], a:1},
+      {q: "What kind of hardware is Cysic developing?", opts: ["GPU-based rigs","Quantum computers","ASIC chips for ZK proof tasks","Standard CPUs"], a:2},
+      {q: "Which of these is a task that users can join in Cysic’s testnet as per Cysic’s documentation?", opts: ["Liquidity provider","Verifier","Token swapper","Oracle node"], a:1},
+      {q: "What is the minimal memory requirement for running a Cysic verifier as mentioned in one guide?", opts: ["512 MB","2 GB","8 GB","16 GB"], a:2},
+      {q: "On which platforms is Cysic aiming to accelerate ZK proofs (i.e. its target interoperability)?", opts: ["Bitcoin only","Ethereum and its Layer-2 solutions","Solana only","Polkadot parachains"], a:1},
+      {q: "Which company or fund is known to back or invest in Cysic?", opts: ["Sequoia Capital only","HashKey Capital","Binance alone","Goldman Sachs"], a:1},
+      {q: "What is one requirement to join as a verifier on Cysic’s testnet?", opts: ["Stake 100 ETH","Connect a wallet and submit verifier role","Provide KYC with a passport","Hold 1,000 $CYS"], a:1},
+      {q: "What is the “dual‑token model” in Cysic context likely referring to?", opts: ["Stablecoin + governance token","A network token for fees + a governance token","Two identical tokens for redundancy","Token pairs for trading"], a:1},
+      {q: "What is the main bottleneck that Cysic tries to address in ZK systems?", opts: ["Network latency","Token distribution","Proof generation time / computational cost","Lack of UI"], a:2}
+    ];
+
+    let state = { idx:0, answers: Array(questions.length).fill(null) };
+
+    const qNum = document.getElementById('q-number');
+    const qText = document.getElementById('q-text');
+    const optsDiv = document.getElementById('options');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const progressBar = document.getElementById('progress-bar');
+    const resultCard = document.getElementById('resultCard');
+    const scoreText = document.getElementById('scoreText');
+    const review = document.getElementById('review');
+
+    function render(){
+      const q = questions[state.idx];
+      qNum.textContent = `Question ${state.idx+1} / ${questions.length}`;
+      qText.textContent = q.q;
+      progressBar.style.width = `${((state.idx)/questions.length)*100}%`;
+
+      optsDiv.innerHTML = '';
+      q.opts.forEach((opt, i)=>{
+        const div = document.createElement('div');
+        div.className = 'option';
+        if(state.answers[state.idx] === i) div.classList.add('selected');
+        div.tabIndex = 0;
+        div.innerHTML = `<label><input type='radio' name='opt' value='${i}' ${state.answers[state.idx]===i? 'checked': ''}/> ${opt}</label>`;
+        div.addEventListener('click', ()=> select(i));
+        div.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') select(i); });
+        optsDiv.appendChild(div);
+      });
+
+      prevBtn.disabled = state.idx === 0;
+      if(state.idx === questions.length -1){ nextBtn.style.display='none'; submitBtn.style.display='inline-block'; }
+      else{ nextBtn.style.display='inline-block'; submitBtn.style.display='none'; }
+    }
+
+    function select(i){
+      state.answers[state.idx] = i;
+      render();
+    }
+
+    prevBtn.addEventListener('click', ()=>{ state.idx = Math.max(0, state.idx-1); render(); });
+    nextBtn.addEventListener('click', ()=>{ state.idx = Math.min(questions.length-1, state.idx+1); render(); });
+
+    submitBtn.addEventListener('click', ()=>{
+      // compute score
+      let score = 0;
+      for(let i=0;i<questions.length;i++) if(state.answers[i] === questions[i].a) score++;
+
+      document.getElementById('scoreTitle').textContent = `Score: ${score} / ${questions.length}`;
+
+      scoreText.innerHTML = `You answered <strong>${score}</strong> out of <strong>${questions.length}</strong> correctly.`;
+
+      // review
+      review.innerHTML = '';
+      questions.forEach((q, idx)=>{
+        const user = state.answers[idx];
+        const correct = q.a;
+        const div = document.createElement('div');
+        div.style.marginBottom = '10px';
+        div.innerHTML = `<strong>Q${idx+1}.</strong> ${q.q}<br/>Your answer: <span class='${user===correct? 'correct':'wrong'}'>${ user==null? 'No Answer' : q.opts[user]}</span><br/>Correct answer: <strong>${q.opts[correct]}</strong>`;
+        review.appendChild(div);
+      });
+
+      resultCard.style.display = 'block';
+      // scroll to results
+      resultCard.scrollIntoView({behavior:'smooth'});
+    });
+
+    // initial render
+    render();
+  </script>
+</body>
+</html>
